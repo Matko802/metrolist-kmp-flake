@@ -1,5 +1,5 @@
 {
-  version = "nightly-2026-11-28";
-  url = "https://github.com/Matko802/metrolist-kmp-flake/releases/download/mirror/Metrolist-Desktop-linux-x64-nightly-2026-11-28-e7fadbfb94ef.AppImage";
-  hash = "sha256:e7fadbfb94ef96a1b39ab946793c8f5642687451ffa424c3c225556484f6ffca";
+  version = "nightly-2026-11-29";
+  url = "https://github.com/Matko802/metrolist-kmp-flake/releases/download/mirror/Metrolist-Desktop-linux-x64-nightly-2026-11-29-6e0106aef673.AppImage";
+  hash = "sha256:6e0106aef6739b0dfb377600507c6ea46bce7b1028a0cc14d8cf74fa923066e8";
 }
