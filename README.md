@@ -83,10 +83,10 @@ nightly-sources = {
 follows the newest nightly without running `scripts/update.sh`. Consumers get
 the same result from `nix flake update metrolist-kmp-flake`.
 
-The tag always points at the latest commit that changed `sources.nix`, and
-`flake.lock` pins the same revision. Nix honours a flake's own lock for its
-inputs, so the lock has to be re-synced whenever the tag moves; otherwise
-consumers keep resolving the nightly they locked earlier.
+The tag always carries the current `sources.nix`, and `flake.lock` pins the
+same revision. Nix honours a flake's own lock for its inputs, so the lock has to
+be re-synced whenever the tag moves; otherwise consumers keep resolving the
+nightly they locked earlier.
 
 Automatically: the `Update Metrolist` GitHub Actions workflow runs every hour
 and on manual dispatch. It reads the current `nightly` release from the GitHub

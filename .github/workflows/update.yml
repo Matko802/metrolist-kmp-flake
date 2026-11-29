@@ -26,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: cachix/install-nix-action@v31
       - name: Update sources.nix
         id: update
@@ -48,15 +50,15 @@ jobs:
           git add sources.nix
           git commit -m "metrolist: update to ${version}"
           git push origin "HEAD:main"
-      - name: Point nightly tag at the latest sources.nix commit
+      - name: Point nightly tag at the current sources.nix
         run: |
           git fetch --force --tags origin
-          sources_rev="$(git rev-list -1 origin/main -- sources.nix)"
-          if [ "$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)" = "${sources_rev}" ]; then
-            echo "nightly tag already at ${sources_rev}"
+          current="$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)"
+          if [ -n "${current}" ] && git diff --quiet "${current}" origin/main -- sources.nix; then
+            echo "nightly tag already carries the current sources.nix"
             exit 0
           fi
-          git tag -f nightly "${sources_rev}"
+          git tag -f nightly origin/main
           git push --force origin nightly
       - name: Sync flake.lock with the nightly tag
         run: |
