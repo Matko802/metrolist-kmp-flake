@@ -69,15 +69,29 @@ users.users."you".packages = with pkgs; [
 
 `sources.nix` is the only file that needs to change between releases.
 
+The flake reads it through the `nightly-sources` input, which points at the
+`nightly` tag of this repository:
+
+```nix
+nightly-sources = {
+  url = "github:Matko802/metrolist-kmp-flake/nightly";
+  flake = false;
+};
+```
+
+So a plain `nix flake update` (or `nix flake update metrolist-kmp-flake` in a
+consumer) moves the tag and picks up the newest nightly. The tag is force-pushed
+to the latest `sources.nix` commit by the workflow.
+
 Automatically: the `Update Metrolist` GitHub Actions workflow runs every hour
 and on manual dispatch. It reads the current `nightly` release from the GitHub
 API, downloads it, checks the published SHA-256 digest, uploads it to the
-`mirror` release under a unique name, and rewrites `sources.nix` to point at
-that immutable URL. It then builds the package to verify the hash before
-committing.
+`mirror` release under a unique name, rewrites `sources.nix` to point at that
+immutable URL, and moves the `nightly` tag to the new commit. It builds the
+package to verify the hash before pushing.
 
 The mirror is what makes stale locks safe: each upstream build gets its own
-release asset, so a consumer pinned to an old commit keeps fetching the exact
+release asset, so a consumer pinned to an old revision keeps fetching the exact
 bytes its hash was computed from, even after upstream replaces the `nightly`
 asset.
 
@@ -89,8 +103,12 @@ GH_TOKEN=... nix run .#update              # mirror and re-pin the current night
 GH_TOKEN=... nix run .#update -- --check   # exit 1 when sources.nix is stale
 ```
 
-Consumers only need `nix flake update metrolist-kmp-flake` when they want a
-newer build; old locks remain valid.
+After running the script locally, commit `sources.nix` and force-push the tag
+so consumers can update:
+
+```bash
+git tag -f nightly && git push --force origin nightly
+```
 
 Note that scheduled workflows are disabled by GitHub after 60 days without
 repository activity; re-enable them from the Actions tab if that happens.

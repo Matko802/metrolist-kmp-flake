@@ -38,7 +38,7 @@ jobs:
           fi
       - name: Verify package builds
         if: steps.update.outputs.changed == 'true'
-        run: nix build .#default --no-link --print-out-paths
+        run: nix build .#default --no-link --print-out-paths --override-input nightly-sources path:.
       - name: Commit and push
         if: steps.update.outputs.changed == 'true'
         run: |
@@ -47,6 +47,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sources.nix
           git commit -m "metrolist: update to ${version}"
-          git tag -f nightly
           git push origin "HEAD:main"
+      - name: Point nightly tag at main
+        run: |
+          git fetch --force --tags origin
+          target="$(git rev-parse origin/main)"
+          if [ "$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)" = "${target}" ]; then
+            exit 0
+          fi
+          git tag -f nightly "${target}"
           git push --force origin nightly

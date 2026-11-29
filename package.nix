@@ -7,11 +7,11 @@
   symlinkJoin,
   systemFont ? "sans-serif",
   waylandScale ? null,
+  sources ? import ./sources.nix,
 }:
 
 let
   pname = "metrolist-kmp-flake";
-  sources = import ./sources.nix;
   inherit (sources) version;
 
   src = fetchurl {

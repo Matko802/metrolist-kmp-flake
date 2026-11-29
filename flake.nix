@@ -3,17 +3,22 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    nightly-sources = {
+      url = "github:Matko802/metrolist-kmp-flake/nightly";
+      flake = false;
+    };
   };
 
   outputs =
-    { self, nixpkgs }:
+    { self, nixpkgs, nightly-sources }:
     let
       systems = [ "x86_64-linux" ];
+      sources = import "${nightly-sources}/sources.nix";
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
       packages = forAllSystems (pkgs: rec {
-        metrolist-kmp-flake = pkgs.callPackage ./package.nix { };
+        metrolist-kmp-flake = pkgs.callPackage ./package.nix { inherit sources; };
         default = metrolist-kmp-flake;
       });
 
@@ -37,7 +42,7 @@
       });
 
       overlays.default = final: _prev: {
-        metrolist-kmp-flake = final.callPackage ./package.nix { };
+        metrolist-kmp-flake = final.callPackage ./package.nix { inherit sources; };
       };
     };
 }

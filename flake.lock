@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "nightly-sources": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795948271,
+        "narHash": "sha256-ugVQ2gPz7f/5Ghcdpap3p0rQa5BofIVCsjiBxgxPvSA=",
+        "owner": "Matko802",
+        "repo": "metrolist-kmp-flake",
+        "rev": "7cf0d85bab993edc4df5950d56a8eddf57dfc858",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Matko802",
+        "ref": "nightly",
+        "repo": "metrolist-kmp-flake",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1794386569,
@@ -18,6 +35,7 @@
     },
     "root": {
       "inputs": {
+        "nightly-sources": "nightly-sources",
         "nixpkgs": "nixpkgs"
       }
     }
