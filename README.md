@@ -69,7 +69,7 @@ users.users."you".packages = with pkgs; [
 
 `sources.nix` is the only file that needs to change between releases.
 
-The flake reads it through the `nightly-sources` input, which points at the
+The flake reads it through the `nightly-sources` input, which follows the
 `nightly` tag of this repository:
 
 ```nix
@@ -79,16 +79,21 @@ nightly-sources = {
 };
 ```
 
-So a plain `nix flake update` (or `nix flake update metrolist-kmp-flake` in a
-consumer) moves the tag and picks up the newest nightly. The tag is force-pushed
-to the latest `sources.nix` commit by the workflow.
+`nix flake update` in this repository re-resolves that tag, so the package
+follows the newest nightly without running `scripts/update.sh`. Consumers get
+the same result from `nix flake update metrolist-kmp-flake`.
+
+The tag always points at the latest commit that changed `sources.nix`, and
+`flake.lock` pins the same revision. Nix honours a flake's own lock for its
+inputs, so the lock has to be re-synced whenever the tag moves; otherwise
+consumers keep resolving the nightly they locked earlier.
 
 Automatically: the `Update Metrolist` GitHub Actions workflow runs every hour
 and on manual dispatch. It reads the current `nightly` release from the GitHub
 API, downloads it, checks the published SHA-256 digest, uploads it to the
-`mirror` release under a unique name, rewrites `sources.nix` to point at that
-immutable URL, and moves the `nightly` tag to the new commit. It builds the
-package to verify the hash before pushing.
+`mirror` release under a unique name, and rewrites `sources.nix` to point at
+that immutable URL. It then builds the package, commits `sources.nix`, moves the
+`nightly` tag to that commit, and commits the matching `flake.lock`.
 
 The mirror is what makes stale locks safe: each upstream build gets its own
 release asset, so a consumer pinned to an old revision keeps fetching the exact
@@ -103,11 +108,14 @@ GH_TOKEN=... nix run .#update              # mirror and re-pin the current night
 GH_TOKEN=... nix run .#update -- --check   # exit 1 when sources.nix is stale
 ```
 
-After running the script locally, commit `sources.nix` and force-push the tag
-so consumers can update:
+After a manual run, publish the pin the same way the workflow does:
 
 ```bash
+version="$(sed -n 's/^  version = "\(.*\)";$/\1/p' sources.nix)"
+git add sources.nix && git commit -m "metrolist: update to ${version}" && git push
 git tag -f nightly && git push --force origin nightly
+nix flake update nightly-sources --refresh
+git add flake.lock && git commit -m "metrolist: sync flake.lock" && git push
 ```
 
 Note that scheduled workflows are disabled by GitHub after 60 days without
