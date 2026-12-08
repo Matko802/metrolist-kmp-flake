@@ -3,11 +3,11 @@
     "nightly-sources": {
       "flake": false,
       "locked": {
-        "lastModified": 1796643640,
-        "narHash": "sha256-SJP4qH/5k8yULAKVFeeacUWR6JgHhj16dx26XuD4ljE=",
+        "lastModified": 1796695794,
+        "narHash": "sha256-sJLnUAN+mWbAu20lLcwuwdrtO5FPRhL4nK/4yga5rII=",
         "owner": "Matko802",
         "repo": "metrolist-kmp-flake",
-        "rev": "2137d907267584d6e5226d6a3253a000381abd38",
+        "rev": "94d594e4e0a4e0f98caa6b37dcbe3b4f5fed8b61",
         "type": "github"
       },
       "original": {
