@@ -2,7 +2,7 @@ name: Update Metrolist
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "*/5 * * * *"
   push:
     branches:
       - main
@@ -10,9 +10,6 @@ on:
       - .github/workflows/update.yml
       - scripts/update.sh
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 concurrency:
   group: update
@@ -22,28 +19,71 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  update:
+  check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sources: ${{ steps.sources.outputs.stale }}
+      refs: ${{ steps.refs.outputs.stale }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check upstream nightly
+        id: sources
+        run: |
+          if ./scripts/update.sh --check; then
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check nightly tag and flake.lock
+        id: refs
+        run: |
+          git fetch --force --tags origin
+          tag="$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)"
+          if [ -n "${tag}" ] && git diff --quiet "${tag}" origin/main -- sources.nix; then
+            tag_stale=false
+          else
+            tag_stale=true
+          fi
+          locked="$(python3 -c 'import json; print(json.load(open("flake.lock"))["nodes"]["nightly-sources"]["locked"]["rev"])')"
+          if [ "${tag_stale}" = false ] && [ "${locked}" = "${tag}" ]; then
+            lock_stale=false
+          else
+            lock_stale=true
+          fi
+          if [ "${tag_stale}" = true ] || [ "${lock_stale}" = true ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  update:
+    needs: check
+    if: needs.check.outputs.sources == 'true' || needs.check.outputs.refs == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: cachix/install-nix-action@v31
       - name: Update sources.nix
-        id: update
-        run: |
-          if ./scripts/update.sh --check; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            ./scripts/update.sh
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+        if: needs.check.outputs.sources == 'true'
+        run: ./scripts/update.sh
       - name: Verify package builds
-        if: steps.update.outputs.changed == 'true'
+        if: needs.check.outputs.sources == 'true'
         run: nix build .#default --no-link --print-out-paths --override-input nightly-sources path:.
       - name: Commit and push sources.nix
-        if: steps.update.outputs.changed == 'true'
+        if: needs.check.outputs.sources == 'true'
         run: |
+          if git diff --quiet -- sources.nix; then
+            echo "sources.nix already up to date"
+            exit 0
+          fi
           version="$(sed -n 's/^  version = "\(.*\)";$/\1/p' sources.nix)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,6 +93,7 @@ jobs:
       - name: Point nightly tag at the current sources.nix
         run: |
           git fetch --force --tags origin
+          git fetch --force origin main
           current="$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)"
           if [ -n "${current}" ] && git diff --quiet "${current}" origin/main -- sources.nix; then
             echo "nightly tag already carries the current sources.nix"

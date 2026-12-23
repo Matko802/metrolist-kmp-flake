@@ -38,7 +38,11 @@ done
 
 cd "${root}"
 
-release="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+curl_args=(-fsSL -H 'Accept: application/vnd.github+json')
+if [ -n "${token}" ]; then
+  curl_args+=(-H "Authorization: Bearer ${token}")
+fi
+release="$(curl "${curl_args[@]}" \
   "https://api.github.com/repos/${upstream_repo}/releases/tags/nightly")"
 
 read -r published digest <<<"$(
@@ -55,9 +59,13 @@ version="nightly-${published}"
 if [ -n "${digest}" ]; then
   hash="${digest}"
 else
-  echo "release has no digest, prefetching ${download_url}" >&2
-  hash="$(nix store prefetch-file --json --name "${asset}" "${download_url}" \
-    | python3 -c 'import json, sys; print(json.load(sys.stdin)["hash"])')"
+  echo "release has no digest, downloading ${download_url}" >&2
+  tmpfile="$(mktemp)"
+  trap 'rm -f "${tmpfile}"' EXIT
+  curl -fL --retry 3 --retry-delay 2 -o "${tmpfile}" "${download_url}"
+  hash="sha256:$(sha256sum "${tmpfile}" | cut -d' ' -f1)"
+  rm -f "${tmpfile}"
+  trap - EXIT
 fi
 
 case "${hash}" in

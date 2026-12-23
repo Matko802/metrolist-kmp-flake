@@ -88,12 +88,15 @@ same revision. Nix honours a flake's own lock for its inputs, so the lock has to
 be re-synced whenever the tag moves; otherwise consumers keep resolving the
 nightly they locked earlier.
 
-Automatically: the `Update Metrolist` GitHub Actions workflow runs every hour
-and on manual dispatch. It reads the current `nightly` release from the GitHub
-API, downloads it, checks the published SHA-256 digest, uploads it to the
-`mirror` release under a unique name, and rewrites `sources.nix` to point at
-that immutable URL. It then builds the package, commits `sources.nix`, moves the
-`nightly` tag to that commit, and commits the matching `flake.lock`.
+Automatically: the `Update Metrolist` GitHub Actions workflow polls upstream
+every 5 minutes (the shortest interval GitHub schedules) and on manual dispatch.
+A lightweight check reads the current `nightly` release from the GitHub API and
+compares it with `sources.nix`; only when it changed does the workflow install
+Nix, download the asset, check the published SHA-256 digest, upload it to the
+`mirror` release under a unique name, rewrite `sources.nix`, build the package,
+commit `sources.nix`, move the `nightly` tag to that commit, and commit the
+matching `flake.lock`. Scheduled runs can start a few minutes late when GitHub
+is busy.
 
 The mirror is what makes stale locks safe: each upstream build gets its own
 release asset, so a consumer pinned to an old revision keeps fetching the exact
