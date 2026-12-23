@@ -48,7 +48,9 @@ let
       ];
 
     extraInstallCommands = ''
-      install -m 444 -D ${appimageContents}/Metrolist.desktop $out/share/applications/metrolist-kmp-flake.desktop
+      desktop_file="$(find ${appimageContents} -maxdepth 4 -type f -name '*.desktop' -print -quit)"
+      test -n "$desktop_file"
+      install -m 444 -D "$desktop_file" $out/share/applications/metrolist-kmp-flake.desktop
       chmod u+w $out/share/applications/metrolist-kmp-flake.desktop
       substituteInPlace $out/share/applications/metrolist-kmp-flake.desktop \
         --replace-fail 'Exec=Metrolist %u' 'Exec=metrolist-kmp-flake %u' \
